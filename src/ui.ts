@@ -1,6 +1,13 @@
 const button = (id: string) => document.getElementById(id)!;
+const setThemeState = () => {
+  button("mode").ariaPressed = String(
+    document.documentElement.classList.contains("dark"),
+  );
+};
+setThemeState();
 button("mode").onclick = () => {
   const dark = document.documentElement.classList.toggle("dark");
+  setThemeState();
   try {
     localStorage.theme = dark ? "dark" : "light";
   } catch {}
@@ -10,6 +17,16 @@ button("menu").onclick = () => {
     document.querySelector("nav")!.classList.toggle("open"),
   );
 };
+function closeMenu() {
+  document.querySelector("nav")!.classList.remove("open");
+  button("menu").ariaExpanded = "false";
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeMenu();
+});
+document.addEventListener("click", (e) => {
+  if (!(e.target as Element).closest("nav,#menu")) closeMenu();
+});
 const dialog = document.querySelector("dialog")!;
 const input = dialog.querySelector("input")!;
 button("search").onclick = () => {
@@ -69,8 +86,21 @@ async function renderDiagrams() {
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: "strict",
-      theme: "neutral",
+      theme: "base",
+      fontFamily: 'Inter, Arial, "Noto Sans CJK SC", sans-serif',
+      flowchart: { htmlLabels: false },
+      themeVariables: {
+        primaryColor: "#e1edff",
+        primaryTextColor: "#102b54",
+        primaryBorderColor: "#6092dc",
+        lineColor: "#748baa",
+      },
     });
+    if (matchMedia("(max-width: 600px)").matches)
+      diagrams.forEach((el) => {
+        el.textContent =
+          el.textContent?.replace(/^\s*flowchart LR\b/, "flowchart TD") || "";
+      });
     await mermaid.run({ nodes: diagrams });
   }
 }

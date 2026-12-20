@@ -69,7 +69,7 @@ const heading = home
   ? t("计算机视觉与人工智能", "Computer Vision & AI")
   : tool?.name || post?.frontmatter.title || labels[nav.indexOf(section)];
 const intro = t(
-  "我是 Caiming Lin，专注于相机几何、视觉感知与 AI 推理。在这里分享工程笔记、开源代码和免费算法工具。",
+  "我是 Caiming Lin。这里记录我在相机几何、视觉感知和 AI 推理中的实践，也提供可以直接使用的算法工具。",
   "I’m Caiming Lin. I share engineering notes, open source code and free tools for camera geometry, visual perception and AI inference.",
 );
 const desc =
@@ -98,14 +98,14 @@ const title = heading + " · Caiming Lin";
 const examples = en
   ? [
       "8 × 6 mm, f = 4 mm → HFOV 90°",
-      "120 / 20 / 24 / 20 mm → v = 24 mm, u₀ = 120 mm",
+      "u = 120 mm, f = 20 mm → v = 24 mm, |m| = 0.2",
       "500 mm / 2000 px → 80 px = 20 mm",
       "20 GOP, 4 TOPS, 25% → 50 fps",
       "f = 2 mm, θ = 90° → equidistant r ≈ 3.14159 mm",
     ]
   : [
       "感光面 8 × 6 mm，焦距 4 mm → 水平视场角 90°",
-      "依次输入 120、20、24、20 mm → 像距 24 mm，反算物距 120 mm",
+      "选择求像距，输入物距 120 mm、焦距 20 mm → 像距 24 mm，放大率 0.2",
       "500 mm 对应 2000 px → 80 px 对应 20 mm",
       "20 GOP、4 TOPS、25% 利用率 → 50 fps",
       "焦距 2 mm，离轴角 90° → 等距像高约 3.14159 mm",
@@ -178,20 +178,26 @@ const examples = en
           {nav.map((s, i) => (
             <a
               class:list={{ active: s === section }}
+              aria-current={s === section && !slug ? "page" : undefined}
               href={base + (s ? s + "/" : "")}
             >
               {labels[i]}
             </a>
           ))}
         </nav>
-        <div class="flex items-center gap-4">
+        <div class="actions flex items-center">
           <button id="search" aria-label={t("搜索", "Search")}>
             <Search size={20} />
           </button>
           <a class="text-sm font-semibold" href={(en ? "/" : "/en/") + suffix}>
             {en ? "中文" : "EN"}
           </a>
-          <button id="mode" aria-label={t("切换主题", "Toggle theme")}>
+          <button
+            id="mode"
+            aria-label={t("深色主题", "Dark theme")}
+            aria-pressed="false"
+            title={t("切换深浅主题", "Switch theme")}
+          >
             <Moon size={19} />
             <Sun size={19} />
           </button>
@@ -230,7 +236,7 @@ const examples = en
         <section class="hero">
           <div class="wrap">
             <div class="copy">
-              <div class="eyebrow">CAIMING LIN &nbsp; / &nbsp; VISION LAB</div>
+              <div class="eyebrow">VISION LAB</div>
               <h1>
                 {t("计算机视觉", "Computer Vision")}
                 <br />
@@ -256,7 +262,7 @@ const examples = en
         class:list={["wrap", { narrow: post || tool || section === "docs" }]}
       >
         {!home && (
-          <div class="lead">
+          <div class:list={["lead", { compact: tool }]}>
             <a class="eyebrow" href={slug ? base + section + "/" : base}>
               ← {slug ? labels[nav.indexOf(section)] : "Caiming Lin"}
             </a>
@@ -270,7 +276,7 @@ const examples = en
             {home && (
               <div class="heading">
                 <h2>{labels[1]}</h2>
-                <a href={base + "tools/"}>{t("全部工具", "All tools")} →</a>
+                <a href={base + "docs/"}>{t("使用说明", "Tool guide")} →</a>
               </div>
             )}
             <div class="cards">
@@ -332,7 +338,7 @@ const examples = en
           </section>
         )}
         {post && (
-          <article>
+          <article class="post">
             <Content />
           </article>
         )}
@@ -369,12 +375,12 @@ const examples = en
           </div>
         )}
         {route === "docs" && (
-          <article>
+          <article class="guide">
             <h3>{t("使用计算器", "Using the calculators")}</h3>
             <p>
               {t(
-                "选择工具，按标注单位输入正数，结果随输入更新。重置可恢复默认示例。参数留在当前页面，刷新后恢复默认值。",
-                "Select a tool and enter positive values in the indicated units. Results update immediately. Reset or reload to restore examples. Inputs stay on this page.",
+                "选择工具，按标注单位输入数值，结果随输入更新。重置可恢复默认示例。参数留在当前页面，刷新后恢复默认值。",
+                "Select a tool and enter values in the indicated units. Results update immediately. Reset or reload to restore examples. Inputs stay on this page.",
               )}
             </p>
             {tools.map((o, i) => (

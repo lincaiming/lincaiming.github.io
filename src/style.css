@@ -20,6 +20,9 @@
   color-scheme: dark;
 }
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   background: var(--paper);
   color: var(--ink);
   font:
@@ -92,7 +95,7 @@ button {
 }
 .hero .wrap {
   position: relative;
-  padding: 68px 0 70px;
+  padding: 56px 0 60px;
 }
 .copy {
   position: relative;
@@ -190,7 +193,7 @@ p {
 }
 h2,
 .heading {
-  margin: 43px 0 21px;
+  margin: 36px 0 19px;
 }
 h2 {
   font-size: 26px;
@@ -206,7 +209,7 @@ h2 {
 .cards {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 15px;
+  gap: 16px;
 }
 .box,
 dialog {
@@ -217,7 +220,7 @@ dialog {
   background: var(--paper);
 }
 .card {
-  padding: 22px 19px;
+  padding: 21px 18px;
 }
 .card:hover {
   border-color: var(--blue);
@@ -230,20 +233,19 @@ dialog {
   color: var(--blue);
 }
 .card:nth-child(2) i {
-  background: #e3f8f5;
-  color: #00877f;
+  color: light-dark(#007967, #52d8bf);
 }
 .card:nth-child(3) i {
-  background: #f1ecff;
-  color: #7848ca;
+  color: light-dark(#7145b6, #bc9bfa);
 }
 .card:nth-child(4) i {
-  background: #fff1df;
-  color: #c2630b;
+  color: light-dark(#a34e05, #ffaf69);
 }
 .card:nth-child(5) i {
-  background: #e2f5ff;
-  color: #0375a9;
+  color: light-dark(#0076a5, #67d4ef);
+}
+.card i {
+  background: color-mix(in srgb, currentColor 10%, var(--paper));
 }
 .card div > svg,
 time,
@@ -281,7 +283,7 @@ time {
     sans-serif;
 }
 .lead {
-  margin: 48px 0 32px;
+  margin: 40px 0 30px;
 }
 label,
 #matches a {
@@ -289,7 +291,8 @@ label,
   margin-top: 17px;
   font-size: 15px;
 }
-input {
+input,
+select {
   display: block;
   background: var(--wash);
   border: 1px solid var(--line);
@@ -302,8 +305,8 @@ input {
     sans-serif;
 }
 .line {
-  margin-top: 19px;
-  padding-left: 8px;
+  margin-top: 16px;
+  padding: 2px 0 2px 10px;
   flex-wrap: wrap;
 }
 output {
@@ -313,7 +316,7 @@ output {
   color: var(--blue);
 }
 #error {
-  color: #d55536;
+  color: light-dark(#b32124, #ffa4a4);
   margin: 15px 0;
 }
 #chart {
@@ -343,8 +346,10 @@ article pre,
   font-size: 14px;
 }
 .mermaid {
-  background: white;
-  color: #152036;
+  background: var(--wash);
+  color: var(--ink);
+  display: flex;
+  justify-content: center;
 }
 .katex-display {
   overflow: auto;
@@ -392,7 +397,7 @@ footer {
     width: 29px;
   }
   .hero .wrap {
-    padding: 39px 0 8px;
+    padding: 32px 0 4px;
   }
   .copy {
     width: 100%;
@@ -401,22 +406,44 @@ footer {
     font-size: 15px;
   }
   .hero h1 {
-    font-size: 46px;
+    font-size: clamp(37px, 11.2vw, 46px);
   }
   .terrain {
     position: static;
     width: 100%;
     transform: none;
     margin-top: 12px;
-    max-height: 235px;
+    max-height: 160px;
     object-fit: contain;
   }
   .cards {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr;
     gap: 10px;
   }
   .card {
-    padding: 16px 12px;
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) 18px;
+    column-gap: 14px;
+    align-items: center;
+    padding: 15px;
+  }
+  .card div {
+    display: contents;
+  }
+  .card i {
+    grid-row: 1/3;
+  }
+  .card div > svg {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  .card p {
+    grid-column: 2;
+    line-height: 1.5;
+  }
+  .card h3 {
+    margin: 0 0 3px;
+    grid-column: 2;
   }
   .card h3 {
     font-size: 16px;
@@ -446,10 +473,231 @@ footer {
   }
 }
 input,
+select,
 output,
 time,
 .eyebrow,
 pre {
   font-family: Inter, Arial, "Noto Sans CJK SC", sans-serif;
   font-variant-numeric: tabular-nums;
+}
+main {
+  flex: 1;
+}
+.actions {
+  gap: 6px;
+}
+.actions > * {
+  min-width: 38px;
+  min-height: 40px;
+  border-radius: 9px;
+  text-align: center;
+  align-content: center;
+}
+.actions svg {
+  margin: auto;
+}
+.actions > *:hover,
+.actions button:focus-visible {
+  background: var(--wash);
+  color: var(--blue);
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+input:focus-visible,
+select:focus-visible {
+  outline-offset: 0;
+  background: var(--paper);
+}
+input,
+select {
+  border-color: light-dark(#bac9de, #4b607e);
+}
+button[type="reset"] {
+  font-size: 14px;
+  min-height: 32px;
+}
+.compact {
+  margin: 32px 0 24px;
+}
+.compact h1 {
+  font-size: clamp(29px, 3vw, 38px);
+  margin: 12px 0 7px;
+}
+.calculator {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.results {
+  background: linear-gradient(135deg, var(--tint), var(--wash));
+  border-color: color-mix(in srgb, var(--blue) 18%, var(--paper));
+}
+.results b {
+  display: block;
+  line-height: 2;
+}
+.line {
+  gap: 6px;
+  font-size: 15px;
+}
+.line:first-of-type {
+  margin-top: 11px;
+}
+.line output {
+  letter-spacing: -0.4px;
+  overflow-wrap: anywhere;
+}
+#estimate:not(:empty) {
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.model-heading {
+  font-size: 21px;
+  margin: 28px 0 15px;
+}
+.model {
+  padding: 20px 24px;
+}
+.model p {
+  font-size: 15px;
+}
+.equations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+  margin-bottom: 15px;
+}
+.equations > div {
+  max-width: 100%;
+}
+.equations .katex-display {
+  margin: 0;
+  padding: 6px 0;
+}
+.filters {
+  margin-bottom: 20px;
+}
+.guide section {
+  border-top: 1px solid var(--line);
+  padding: 20px 0 6px;
+}
+.guide section h3 {
+  margin-top: 0;
+}
+.post {
+  font-size: 17px;
+}
+.post p {
+  line-height: 1.95;
+  color: var(--ink);
+}
+.post a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.post pre {
+  font-family: ui-monospace, "Noto Sans Mono CJK SC", monospace;
+}
+#matches a {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+dialog {
+  max-height: 76vh;
+}
+@media (min-width: 961px) and (max-width: 1120px) {
+  .card {
+    padding: 16px 13px;
+  }
+  .card h3 {
+    font-size: 17px;
+  }
+}
+@media (max-width: 960px) and (min-width: 721px) {
+  .cards {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .card {
+    grid-column: span 2;
+  }
+  .card:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 720px) {
+  .actions {
+    gap: 0;
+  }
+  .actions > * {
+    min-width: 35px;
+  }
+  .calculator {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .box:not(.card) {
+    padding: 18px;
+  }
+  .lead {
+    margin: 25px 0 20px;
+  }
+  .hero .wrap {
+    display: flex;
+    flex-direction: column;
+  }
+  .copy p {
+    line-height: 1.7;
+  }
+  .copy .flex {
+    margin-top: 20px;
+  }
+  .model-heading {
+    font-size: 19px;
+  }
+  .equations {
+    font-size: 15px;
+  }
+  .row {
+    gap: 10px;
+  }
+  .row h3 {
+    font-size: 17px;
+  }
+  .post {
+    font-size: 16px;
+  }
+}
+@media (max-width: 360px) {
+  .brand {
+    font-size: 15px;
+  }
+  .actions > * {
+    min-width: 32px;
+  }
+  .btn {
+    padding: 9px 10px;
+    font-size: 14px;
+  }
+}
+.mermaid .node rect {
+  fill: var(--tint) !important;
+  stroke: var(--blue) !important;
+}
+.mermaid .node text,
+.mermaid .node tspan,
+.mermaid .node .nodeLabel {
+  fill: var(--ink) !important;
+  color: var(--ink) !important;
+}
+.mermaid svg {
+  height: auto;
 }

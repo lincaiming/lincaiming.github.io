@@ -2,25 +2,48 @@
 import katex from "katex";
 import { catalog } from "../tools";
 import { ids } from "../math";
+import { RotateCcw } from "lucide-astro";
 const { id, en } = Astro.props;
 const tool = catalog(en)[ids.indexOf(id)];
+const t = (z: string, e: string) => (en ? e : z);
+const expressions = tool.formula.split(",\\quad ");
 ---
 
-<section class="grid md:grid-cols-2 gap-5">
+<section class="calculator">
   <form class="box" data-id={id}>
-    <div class="flex justify-between">
-      <b>{en ? "Parameters" : "输入参数"}</b>
-      <button type="reset">{en ? "Reset" : "重置"}</button>
+    <div class="flex justify-between items-center">
+      <b>{t("输入参数", "Parameters")}</b>
+      <button type="reset" class="flex items-center gap-1">
+        <RotateCcw size={15} />
+        {t("重置", "Reset")}
+      </button>
     </div>
-    {tool.fields.map((f, i) => (
+    {id === "lens" && (
       <label>
-        {f}
-        <input required type="number" step="any" value={tool.defaults[i]} />
+        {t("求解目标", "Solve for")}
+        <select id="target">
+          <option value="v">{t("像距 v", "Image distance v")}</option>
+          <option value="u">{t("物距 u", "Object distance u")}</option>
+          <option value="f">{t("焦距 f", "Focal length f")}</option>
+        </select>
+      </label>
+    )}
+    {tool.fields.map((field, i) => (
+      <label>
+        <span>{field}</span>
+        <input
+          required
+          type="number"
+          step="any"
+          value={tool.defaults[i]}
+          aria-describedby="error"
+        />
       </label>
     ))}
+    <p hidden id="error" role="alert"></p>
   </form>
   <div class="box results" aria-live="polite">
-    <b>{en ? "Results" : "计算结果"}</b>
+    <b>{t("计算结果", "Results")}</b>
     {tool.outputs.map((o) => (
       <div class="line">
         <span>
@@ -30,72 +53,166 @@ const tool = catalog(en)[ids.indexOf(id)];
         <output />
       </div>
     ))}
-    <p hidden id="error">
-      {en
-        ? "Check positive inputs and model limits below."
-        : "请填写正数，并检查下方模型的取值条件。"}
-    </p>
+    {id === "compute" && <p id="estimate"></p>}
     {id === "fisheye" && (
       <svg viewBox="0 0 340 188" role="img" aria-label={tool.desc} id="chart" />
     )}
   </div>
 </section>
-<h2>{en ? "Model and limits" : "数学模型与适用条件"}</h2>
-<div class="box">
-  <div
-    class="overflow-auto"
-    set:html={katex.renderToString(tool.formula, { displayMode: true })}
-  />
+<h2 class="model-heading">{t("数学模型与适用条件", "Model and limits")}</h2>
+<div class="box model">
+  <div class="equations">
+    {expressions.map((expr) => (
+      <div set:html={katex.renderToString(expr, { displayMode: true })} />
+    ))}
+  </div>
   <p>{tool.note}</p>
 </div>
 <script>
-  import { solve, radii } from "../math";
+  import { solve, radii, type LensTarget } from "../math";
   const form = document.querySelector("form")!;
-  const chart = document.querySelector("#chart");
+  const id = form.dataset.id!;
+  const inputs = Array.from(form.querySelectorAll("input"));
+  const target = form.querySelector<HTMLSelectElement>("select");
   const outputs = document.querySelectorAll("output");
-  function update() {
-    const x = Array.from(
-      form.querySelectorAll("input"),
-      (i) => i.valueAsNumber,
+  const error = document.querySelector<HTMLElement>("#error")!;
+  const chart = document.querySelector<SVGElement>("#chart");
+  const estimate = document.querySelector<HTMLElement>("#estimate");
+  const en = document.documentElement.lang === "en";
+  const t = (z: string, e: string) => (en ? e : z);
+  let computedLens: number | undefined;
+  const fmt = (n: number) => String(+n.toPrecision(7));
+  function setLens(reset = false) {
+    if (!target) return;
+    const key = target.value as LensTarget;
+    const pairs = { v: ["u", "f"], u: ["v", "f"], f: ["u", "v"] } as const;
+    const sample = { u: 120, v: 24, f: 20 };
+    const label = (k: LensTarget) =>
+      target.querySelector('option[value="' + k + '"]')!.textContent + " (mm)";
+    const previous: Record<string, string> = Object.fromEntries(
+      inputs.map((el) => [el.name, el.value]),
     );
-    const error = document.querySelector<HTMLElement>("#error")!;
-    chart?.replaceChildren();
+    const old = target.dataset.last;
+    if (old && computedLens !== undefined) previous[old] = String(computedLens);
+    target.dataset.last = key;
+    inputs.forEach((input, i) => {
+      const name = pairs[key][i];
+      input.name = name;
+      input.previousElementSibling!.textContent = label(name);
+      input.value = (!reset && previous[name]) || String(sample[name]);
+    });
+    outputs[0].previousElementSibling!.textContent = label(key);
+  }
+  function plot(svg: SVGElement, f: number, theta: number) {
+    const colors = ["#397ff6", "#00a28c", "#ea8628", "#9863df"];
+    const point = (deg: number, i: number) => [
+      36 + 3.1 * deg,
+      153 - 68 * radii(1, deg)[i],
+    ];
+    svg.innerHTML =
+      '<path d="M36 17V153H315" fill="none" stroke="currentColor"/><g font-size="12" fill="currentColor"><text x="0" y="19">2f</text><text x="0" y="87">f</text><text x="30" y="175">0°</text><text x="295" y="175">90°</text></g><path stroke="currentColor" stroke-dasharray="3 4" d="M36 85H315 M' +
+      point(theta, 0)[0] +
+      ' 17v136"/>' +
+      colors
+        .map((color, i) => {
+          outputs[i].parentElement!.style.borderLeft = "4px solid " + color;
+          const [cx, cy] = point(theta, i);
+          return (
+            '<polyline fill="none" stroke-width="2" stroke="' +
+            color +
+            '" points="' +
+            Array.from({ length: 91 }, (_, d) => point(d, i).join(",")).join(
+              " ",
+            ) +
+            '"/><circle cx="' +
+            cx +
+            '" cy="' +
+            cy +
+            '" r="3.5" fill="' +
+            color +
+            '"/>'
+          );
+        })
+        .join("");
+    svg.setAttribute(
+      "aria-label",
+      t("像高曲线", "Image radius") +
+        " · f = " +
+        f +
+        " mm · θ = " +
+        theta +
+        "°",
+    );
+  }
+  function update() {
+    const x = inputs.map((i) => i.valueAsNumber);
+    const mode = (target?.value || "v") as LensTarget;
+    if (chart) {
+      chart.replaceChildren();
+      chart.style.display = "none";
+    }
+    if (estimate) estimate.textContent = "";
     try {
-      const y = solve(form.dataset.id!, x);
-      outputs.forEach((o, i) => (o.value = String(+y[i].toPrecision(6))));
+      const y = solve(id, x, mode);
+      if (target) computedLens = y[0];
+      outputs.forEach((o, i) => (o.value = fmt(y[i])));
       error.hidden = true;
       if (chart) {
-        const colors = ["#367fff", "#00aa97", "#f28a32", "#a071eb"];
-        const point = (deg: number, i: number) => [
-          36 + 3.1 * deg,
-          153 - 68 * radii(1, deg)[i],
-        ];
-        chart.innerHTML =
-          '<path d="M36 17V153H315" fill="none" stroke="currentColor"/><g font-size="12" fill="currentColor"><text x="0" y="19">2f</text><text x="0" y="87">f</text><text x="30" y="175">0°</text><text x="295" y="175">90°</text></g><path stroke="currentColor" stroke-dasharray="3 4" d="M36 85H315 M' +
-          point(x[1], 0)[0] +
-          ' 17v136"/>' +
-          colors
-            .map((color, i) => {
-              outputs[i].parentElement!.style.borderLeft = "4px solid " + color;
-              return (
-                '<polyline fill="none" stroke-width="2" stroke="' +
-                color +
-                '" points="' +
-                Array.from({ length: 91 }, (_, d) =>
-                  point(d, i).join(","),
-                ).join(" ") +
-                '"/>'
-              );
-            })
-            .join("");
+        chart.style.display = "block";
+        plot(chart, x[0], x[1]);
       }
+      if (estimate)
+        estimate.textContent =
+          y[2] > 100
+            ? t("目标负载超过理论峰值。", "Target exceeds peak throughput.")
+            : y[2] > x[2] + 1e-10
+              ? t(
+                  "当前利用率下无法达到目标帧率。",
+                  "Target exceeds estimated throughput.",
+                )
+              : t(
+                  "按当前利用率估算，可达到目标帧率。",
+                  "Estimated throughput meets the target.",
+                );
     } catch {
-      error.hidden = false;
+      computedLens = undefined;
       outputs.forEach((o) => (o.value = "—"));
+      error.hidden = false;
+      error.textContent = x.some((v) => !Number.isFinite(v))
+        ? t("请补全所有数值。", "Enter all values.")
+        : id === "lens" && mode !== "f" && x[0] <= x[1]
+          ? mode === "v"
+            ? t(
+                "物距必须大于焦距。",
+                "Object distance must exceed focal length.",
+              )
+            : t(
+                "像距必须大于焦距。",
+                "Image distance must exceed focal length.",
+              )
+          : id === "compute" && x[2] > 100
+            ? t("利用率不能超过 100%。", "Utilization cannot exceed 100%.")
+            : id === "fisheye"
+              ? t(
+                  "焦距须为正数，离轴角范围为 0° 至 90°。",
+                  "Use a positive focal length and 0° to 90°.",
+                )
+              : t(
+                  "请检查正数输入和计算范围。",
+                  "Check positive inputs and numerical range.",
+                );
     }
   }
   form.onsubmit = (e) => e.preventDefault();
-  form.oninput = update;
-  form.onreset = () => requestAnimationFrame(update);
+  form.oninput = (e) => {
+    if (e.target === target) setLens();
+    update();
+  };
+  form.onreset = () =>
+    requestAnimationFrame(() => {
+      setLens(true);
+      update();
+    });
+  setLens(true);
   update();
 </script>
