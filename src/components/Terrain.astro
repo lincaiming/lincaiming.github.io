@@ -1,0 +1,67 @@
+<canvas width="1440" height="900" class="terrain" aria-hidden="true"></canvas>
+<script>
+  const canvas = document.querySelector("canvas")!;
+  const ctx = canvas.getContext("2d")!;
+  ctx.scale(2, 2);
+  function draw() {
+    const dark = document.documentElement.classList.contains("dark");
+    ctx.clearRect(0, 0, 720, 450);
+    const blue = dark ? "109,179,255" : "23,87,229";
+    function line(x: number, y: number, X: number, Y: number, a: number) {
+      ctx.strokeStyle = "rgba(" + blue + "," + a + ")";
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(X, Y);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 17; i++) {
+      const x = 40 + i * 40;
+      line(x, 32, x, 413, 0.07);
+      line(40, 32 + 24 * i, 680, 32 + 24 * i, 0.07);
+    }
+    const hill = (x: number, z: number) => Math.exp(-x * x - z * z);
+    for (let j = 0; j <= 94; j++) {
+      const z = j / 94;
+      ctx.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const u = i / 160;
+        const x = 24 + u * 584 + z * 88;
+        const h =
+          200 * hill((u - 0.58) * 5, (z - 0.38) * 3.9) +
+          89 * hill((u - 0.23) * 6, (z - 0.62) * 5) +
+          58 * hill((u - 0.83) * 8, (z - 0.76) * 5) +
+          10 * Math.sin(15 * u + 6 * z) * Math.cos(8 * z);
+        const y = 204 + z * 207 - h + 20 * Math.cos(u * 6);
+        const a =
+          Math.min(1, Math.sin(Math.PI * u) * 2.3) *
+          (0.22 + 0.64 * Math.sin(z * Math.PI));
+        ctx.fillStyle = "rgba(" + blue + "," + a + ")";
+        ctx.beginPath();
+        ctx.arc(x, y, 0.75 + z * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    for (const [x, y, n] of [
+      [396, 70, 1],
+      [210, 245, 2],
+      [563, 311, 3],
+    ]) {
+      line(x, y, x, y - 38, 0.65);
+      line(x, y - 38, x + 25, y - 57, 0.65);
+      ctx.fillStyle = dark ? "#8fc7ff" : "#1859ed";
+      ctx.fillRect(x - 3, y - 3, 6, 6);
+      ctx.font = '12px Inter,Arial,"Noto Sans CJK SC",sans-serif';
+      ctx.fillText("P0" + n, x + 30, y - 54);
+      for (const a of [-1, 1])
+        for (const b of [-1, 1]) {
+          line(x + 15 * a, y + 15 * b, x + 7 * a, y + 15 * b, 0.9);
+          line(x + 15 * a, y + 15 * b, x + 15 * a, y + 7 * b, 0.9);
+        }
+    }
+  }
+  draw();
+  new MutationObserver(draw).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+</script>

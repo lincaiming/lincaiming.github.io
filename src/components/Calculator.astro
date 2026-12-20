@@ -1,0 +1,101 @@
+---
+import katex from "katex";
+import { catalog } from "../tools";
+import { ids } from "../math";
+const { id, en } = Astro.props;
+const tool = catalog(en)[ids.indexOf(id)];
+---
+
+<section class="grid md:grid-cols-2 gap-5">
+  <form class="box" data-id={id}>
+    <div class="flex justify-between">
+      <b>{en ? "Parameters" : "输入参数"}</b>
+      <button type="reset">{en ? "Reset" : "重置"}</button>
+    </div>
+    {tool.fields.map((f, i) => (
+      <label>
+        {f}
+        <input required type="number" step="any" value={tool.defaults[i]} />
+      </label>
+    ))}
+  </form>
+  <div class="box results" aria-live="polite">
+    <b>{en ? "Results" : "计算结果"}</b>
+    {tool.outputs.map((o) => (
+      <div class="line">
+        <span>
+          {o}
+          {id === "fisheye" ? " (mm)" : ""}
+        </span>
+        <output />
+      </div>
+    ))}
+    <p hidden id="error">
+      {en
+        ? "Check positive inputs and model limits below."
+        : "请填写正数，并检查下方模型的取值条件。"}
+    </p>
+    {id === "fisheye" && (
+      <svg viewBox="0 0 340 188" role="img" aria-label={tool.desc} id="chart" />
+    )}
+  </div>
+</section>
+<h2>{en ? "Model and limits" : "数学模型与适用条件"}</h2>
+<div class="box">
+  <div
+    class="overflow-auto"
+    set:html={katex.renderToString(tool.formula, { displayMode: true })}
+  />
+  <p>{tool.note}</p>
+</div>
+<script>
+  import { solve, radii } from "../math";
+  const form = document.querySelector("form")!;
+  const chart = document.querySelector("#chart");
+  const outputs = document.querySelectorAll("output");
+  function update() {
+    const x = Array.from(
+      form.querySelectorAll("input"),
+      (i) => i.valueAsNumber,
+    );
+    const error = document.querySelector<HTMLElement>("#error")!;
+    chart?.replaceChildren();
+    try {
+      const y = solve(form.dataset.id!, x);
+      outputs.forEach((o, i) => (o.value = String(+y[i].toPrecision(6))));
+      error.hidden = true;
+      if (chart) {
+        const colors = ["#367fff", "#00aa97", "#f28a32", "#a071eb"];
+        const point = (deg: number, i: number) => [
+          36 + 3.1 * deg,
+          153 - 68 * radii(1, deg)[i],
+        ];
+        chart.innerHTML =
+          '<path d="M36 17V153H315" fill="none" stroke="currentColor"/><g font-size="12" fill="currentColor"><text x="0" y="19">2f</text><text x="0" y="87">f</text><text x="30" y="175">0°</text><text x="295" y="175">90°</text></g><path stroke="currentColor" stroke-dasharray="3 4" d="M36 85H315 M' +
+          point(x[1], 0)[0] +
+          ' 17v136"/>' +
+          colors
+            .map((color, i) => {
+              outputs[i].parentElement!.style.borderLeft = "4px solid " + color;
+              return (
+                '<polyline fill="none" stroke-width="2" stroke="' +
+                color +
+                '" points="' +
+                Array.from({ length: 91 }, (_, d) =>
+                  point(d, i).join(","),
+                ).join(" ") +
+                '"/>'
+              );
+            })
+            .join("");
+      }
+    } catch {
+      error.hidden = false;
+      outputs.forEach((o) => (o.value = "—"));
+    }
+  }
+  form.onsubmit = (e) => e.preventDefault();
+  form.oninput = update;
+  form.onreset = () => requestAnimationFrame(update);
+  update();
+</script>

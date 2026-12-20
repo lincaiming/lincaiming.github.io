@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://lincaiming.github.io/sitemap.xml

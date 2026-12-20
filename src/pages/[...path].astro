@@ -1,0 +1,409 @@
+---
+import {
+  Search,
+  Moon,
+  Sun,
+  Scan,
+  Aperture,
+  Ruler,
+  Cpu,
+  Orbit,
+  ArrowUpRight,
+  ArrowRight,
+  Github,
+  Menu,
+  X,
+} from "lucide-astro";
+import { ids } from "../math";
+import { catalog } from "../tools";
+import Terrain from "../components/Terrain.astro";
+import Calculator from "../components/Calculator.astro";
+import "../style.css";
+import "katex/dist/katex.min.css";
+export function getStaticPaths() {
+  const files = import.meta.glob("../posts/*.{md,mdx}", {
+    eager: true,
+  }) as Record<string, any>;
+  return [false, true].flatMap((en) => {
+    const posts = Object.values(files)
+      .filter((p) => p.frontmatter.lang === (en ? "en" : "zh"))
+      .sort((a, b) => b.frontmatter.date.localeCompare(a.frontmatter.date));
+    return [
+      "",
+      "tools",
+      "projects",
+      "blog",
+      "docs",
+      ...ids.map((s) => "tools/" + s),
+      ...posts.map((p) => "blog/" + p.frontmatter.slug),
+    ].map((route) => ({
+      params: {
+        path: ((en ? "en/" : "") + route).replace(/\/$/, "") || undefined,
+      },
+      props: { route, en, posts },
+    }));
+  });
+}
+const { en, route, posts } = Astro.props;
+const t = (z: string, e: string) => (en ? e : z);
+const base = en ? "/en/" : "/";
+const suffix = route ? route + "/" : "";
+const url = new URL(base + suffix, Astro.site).href;
+const git = "https://github.com/lincaiming";
+const repo = git + "/lincaiming.github.io";
+const nav = ["", "tools", "projects", "blog", "docs"];
+const labels = en
+  ? ["Home", "Tools", "Projects", "Articles", "Docs"]
+  : ["首页", "在线工具", "开源项目", "技术文章", "使用文档"];
+const [section, slug] = route.split("/");
+const home = !route;
+const tools = catalog(en);
+const icons = [Scan, Aperture, Ruler, Cpu, Orbit];
+const tool = section === "tools" && slug ? tools[ids.indexOf(slug)] : null;
+const post =
+  section === "blog" && slug
+    ? posts.find((p) => p.frontmatter.slug === slug)
+    : null;
+const Content = post?.Content;
+const heading = home
+  ? t("计算机视觉与人工智能", "Computer Vision & AI")
+  : tool?.name || post?.frontmatter.title || labels[nav.indexOf(section)];
+const intro = t(
+  "我是 Caiming Lin，专注于相机几何、视觉感知与 AI 推理。在这里分享工程笔记、开源代码和免费算法工具。",
+  "I’m Caiming Lin. I share engineering notes, open source code and free tools for camera geometry, visual perception and AI inference.",
+);
+const desc =
+  tool?.desc ||
+  post?.frontmatter.summary ||
+  [
+    intro,
+    t(
+      "免费使用，在浏览器本地完成计算。",
+      "Free calculations that run in your browser.",
+    ),
+    t(
+      "查看实现、复现实验，或在 GitHub 上提出问题。",
+      "Explore implementations, reproduce experiments or report issues on GitHub.",
+    ),
+    t(
+      "从数学模型到可复现的工程算例。",
+      "From mathematical models to reproducible examples.",
+    ),
+    t(
+      "按示例输入参数，核对结果与适用范围。",
+      "Follow the examples to verify results and assumptions.",
+    ),
+  ][nav.indexOf(section)];
+const title = heading + " · Caiming Lin";
+const examples = en
+  ? [
+      "8 × 6 mm, f = 4 mm → HFOV 90°",
+      "120 / 20 / 24 / 20 mm → v = 24 mm, u₀ = 120 mm",
+      "500 mm / 2000 px → 80 px = 20 mm",
+      "20 GOP, 4 TOPS, 25% → 50 fps",
+      "f = 2 mm, θ = 90° → equidistant r ≈ 3.14159 mm",
+    ]
+  : [
+      "感光面 8 × 6 mm，焦距 4 mm → 水平视场角 90°",
+      "依次输入 120、20、24、20 mm → 像距 24 mm，反算物距 120 mm",
+      "500 mm 对应 2000 px → 80 px 对应 20 mm",
+      "20 GOP、4 TOPS、25% 利用率 → 50 fps",
+      "焦距 2 mm，离轴角 90° → 等距像高约 3.14159 mm",
+    ];
+---
+
+<!doctype html>
+<html lang={en ? "en" : "zh-CN"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={desc} />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="canonical" href={url} />
+    {["zh-CN", "en", "x-default"].map((lang) => (
+      <link
+        rel="alternate"
+        hreflang={lang}
+        href={new URL((lang === "en" ? "/en/" : "/") + suffix, Astro.site)}
+      />
+    ))}
+    <meta property="og:title" content={title} />
+    <meta property="og:url" content={url} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:type" content={post ? "article" : "website"} />
+    <meta property="og:image" content={new URL("/cover.png", Astro.site)} />
+    <script
+      is:inline
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": home
+          ? "WebSite"
+          : post
+            ? "TechArticle"
+            : tool
+              ? "WebApplication"
+              : "WebPage",
+        name: heading,
+        url,
+        description: desc,
+        inLanguage: en ? "en" : "zh-CN",
+        author: { "@type": "Person", name: "Caiming Lin", url: git },
+        ...(post
+          ? { headline: heading, datePublished: post.frontmatter.date }
+          : {}),
+      }).replaceAll("<", "\\u003c")}
+    />
+    <script is:inline>
+      try {
+        document.documentElement.classList.toggle(
+          "dark",
+          (localStorage.theme ||
+            (matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light")) === "dark",
+        );
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap flex items-center justify-between">
+        <a class="brand flex items-center gap-3" href={base}>
+          <img width="35" height="35" src="/mark.svg" alt="" />
+          Caiming Lin
+        </a>
+        <nav>
+          {nav.map((s, i) => (
+            <a
+              class:list={{ active: s === section }}
+              href={base + (s ? s + "/" : "")}
+            >
+              {labels[i]}
+            </a>
+          ))}
+        </nav>
+        <div class="flex items-center gap-4">
+          <button id="search" aria-label={t("搜索", "Search")}>
+            <Search size={20} />
+          </button>
+          <a class="text-sm font-semibold" href={(en ? "/" : "/en/") + suffix}>
+            {en ? "中文" : "EN"}
+          </a>
+          <button id="mode" aria-label={t("切换主题", "Toggle theme")}>
+            <Moon size={19} />
+            <Sun size={19} />
+          </button>
+          <a class="hidden sm:block" href={git} aria-label="GitHub">
+            <Github size={20} />
+          </a>
+          <button
+            id="menu"
+            aria-label={t("菜单", "Menu")}
+            aria-expanded="false"
+          >
+            <Menu />
+          </button>
+        </div>
+      </div>
+    </header>
+    <dialog>
+      <div class="flex gap-3 items-center">
+        <Search />
+        <input
+          type="search"
+          placeholder={t(
+            "搜索文章、工具与文档",
+            "Search articles, tools and docs",
+          )}
+          aria-label={t("搜索", "Search")}
+        />
+        <button aria-label={t("关闭", "Close")}>
+          <X />
+        </button>
+      </div>
+      <div id="matches" aria-live="polite"></div>
+    </dialog>
+    <main data-pagefind-body>
+      {home ? (
+        <section class="hero">
+          <div class="wrap">
+            <div class="copy">
+              <div class="eyebrow">CAIMING LIN &nbsp; / &nbsp; VISION LAB</div>
+              <h1>
+                {t("计算机视觉", "Computer Vision")}
+                <br />
+                <span>{t("与人工智能", "& AI")}</span>
+              </h1>
+              <p>{intro}</p>
+              <div class="flex gap-3 mt-7">
+                <a class="btn primary" href={base + "tools/"}>
+                  {t("探索工具", "Explore tools")}
+                  <ArrowRight size={18} />
+                </a>
+                <a class="btn" href={base + "projects/"}>
+                  <Github size={18} />
+                  {t("开源项目", "Projects")}
+                </a>
+              </div>
+            </div>
+            <Terrain />
+          </div>
+        </section>
+      ) : null}
+      <div
+        class:list={["wrap", { narrow: post || tool || section === "docs" }]}
+      >
+        {!home && (
+          <div class="lead">
+            <a class="eyebrow" href={slug ? base + section + "/" : base}>
+              ← {slug ? labels[nav.indexOf(section)] : "Caiming Lin"}
+            </a>
+            <h1>{heading}</h1>
+            <p>{desc}</p>
+          </div>
+        )}
+        {tool && <Calculator id={slug} en={en} />}
+        {(home || route === "tools") && (
+          <section>
+            {home && (
+              <div class="heading">
+                <h2>{labels[1]}</h2>
+                <a href={base + "tools/"}>{t("全部工具", "All tools")} →</a>
+              </div>
+            )}
+            <div class="cards">
+              {tools.map((o, i) => {
+                const Icon = icons[i];
+                return (
+                  <a class="box card" href={base + "tools/" + ids[i] + "/"}>
+                    <div class="flex justify-between">
+                      <i>
+                        <Icon size={24} />
+                      </i>
+                      <ArrowUpRight size={18} />
+                    </div>
+                    <h3>{o.name}</h3>
+                    <p>{o.desc}</p>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        )}
+        {(home || route === "blog") && (
+          <section>
+            {home ? (
+              <div class="heading">
+                <h2>{t("最新文章", "Recent articles")}</h2>
+                <a href={base + "blog/"}>{t("全部文章", "All articles")} →</a>
+              </div>
+            ) : (
+              <div class="filters flex flex-wrap gap-2">
+                {["", ...new Set(posts.map((p) => p.frontmatter.category))].map(
+                  (c, i) => (
+                    <button
+                      class="btn"
+                      aria-pressed={i === 0 ? "true" : "false"}
+                      data-filter={c}
+                    >
+                      {c || t("全部", "All")}
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
+            {posts.slice(0, home ? 3 : undefined).map(({ frontmatter: m }) => (
+              <a
+                data-category={m.category}
+                class="row"
+                href={base + "blog/" + m.slug + "/"}
+              >
+                <small>{m.category}</small>
+                <div>
+                  <h3>{m.title}</h3>
+                  <p>{m.summary}</p>
+                </div>
+                <time>{m.date}</time>
+                <ArrowUpRight size={18} />
+              </a>
+            ))}
+          </section>
+        )}
+        {post && (
+          <article>
+            <Content />
+          </article>
+        )}
+        {route === "projects" && (
+          <div class="grid md:grid-cols-2 gap-5">
+            {[
+              [
+                "Vision Math",
+                t(
+                  "相机几何与推理吞吐计算库，包含数值测试。",
+                  "Camera geometry and inference estimates with numerical tests.",
+                ),
+                repo + "/blob/master/src/math.ts",
+              ],
+              [
+                "Vision Lab",
+                t(
+                  "本站的双语静态网站源码，包含文章、搜索与部署配置。",
+                  "This bilingual Astro site, including articles, search and deployment.",
+                ),
+                repo,
+              ],
+            ].map(([name, body, href]) => (
+              <div class="box">
+                <Github />
+                <h3>{name}</h3>
+                <p>{body}</p>
+                <div class="flex gap-5 mt-6">
+                  <a href={href}>GitHub ↗</a>
+                  <a href={base + "docs/"}>{labels[4]} →</a>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {route === "docs" && (
+          <article>
+            <h3>{t("使用计算器", "Using the calculators")}</h3>
+            <p>
+              {t(
+                "选择工具，按标注单位输入正数，结果随输入更新。重置可恢复默认示例。参数留在当前页面，刷新后恢复默认值。",
+                "Select a tool and enter positive values in the indicated units. Results update immediately. Reset or reload to restore examples. Inputs stay on this page.",
+              )}
+            </p>
+            {tools.map((o, i) => (
+              <section>
+                <h3>
+                  <a href={base + "tools/" + ids[i] + "/"}>{o.name} →</a>
+                </h3>
+                <p>{examples[i]}</p>
+                <p>{o.note}</p>
+              </section>
+            ))}
+            <h3>Vision Math · TypeScript</h3>
+            <p>
+              {t(
+                "在仓库根目录使用 Node.js 24 运行以下命令，输出三个视场角。参数顺序与工具页面一致。",
+                "Run in the repository root with Node.js 24 for three angles. Arguments follow the form order.",
+              )}
+            </p>
+            <pre>node --input-type=module -e "import {'{solve}'} from './src/math.ts'; console.log(solve('fov',[8,6,4]))"</pre>
+          </article>
+        )}
+      </div>
+    </main>
+    <footer>
+      <div class="wrap flex flex-wrap justify-between gap-4">
+        <span>© Caiming Lin</span>
+        <a href={repo}>GitHub ↗</a>
+      </div>
+    </footer>
+    <script src="../ui.ts"></script>
+  </body>
+</html>

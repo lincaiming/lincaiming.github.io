@@ -1,0 +1,28 @@
+---
+title: "How much wider is an 8 mm lens than a 12 mm lens?"
+lang: en
+category: Geometry
+slug: focal-length
+date: "2026-12-20"
+summary: "Use similar triangles to separate angular field of view from coverage and sampling density."
+---
+## Keep the camera position fixed
+
+Take a sensor with active width $W=6.4$ mm and a frontoparallel plane at $Z=3000$ mm from the projection center. Similar triangles give $W/(2f)=B/(2Z)$ for a pinhole camera.
+
+$$
+B=ZW/f,\qquad A=2\arctan(W/(2f))
+$$
+
+At 12 mm, coverage is 1600 mm across and horizontal FOV is 29.86°. At 8 mm those become 2400 mm and 43.60°. Width grows by 50% but the angle grows by about 46% because of the arctangent.
+
+<div class="mermaid">{`flowchart LR
+ A[Sensor and lens] --> B[Horizontal FOV]
+ B --> C[Width at depth]
+ C --> D[Length per pixel]`}</div>
+
+## What happens to small features?
+
+With 2000 pixels across, sampling changes from 0.8 to 1.2 mm/px. A 12 mm feature shrinks from 15 to 10 pixels. Set a minimum pixel count before optimizing coverage. For fisheye images or tilted planes use a calibrated mapping.
+
+[Open the FOV calculator](/en/tools/fov/)
